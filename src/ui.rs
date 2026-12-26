@@ -28,8 +28,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     LoadCursorW, LoadIconW, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassW,
     SendMessageW, SetForegroundWindow, SetLayeredWindowAttributes, SetTimer, SetWindowPos,
     SetWindowTextW, ShowWindow, TrackPopupMenu, TranslateMessage, BM_GETCHECK, BM_SETCHECK,
-    BST_CHECKED, BST_UNCHECKED, CB_ADDSTRING, CB_GETCURSEL, CB_SETCURSEL, CBN_SELCHANGE,
-    COLOR_WINDOW, CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, ES_AUTOVSCROLL, ES_MULTILINE,
+    CB_ADDSTRING, CB_GETCURSEL, CB_SETCURSEL, CBN_SELCHANGE,
+    CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, ES_AUTOVSCROLL, ES_MULTILINE,
     ES_READONLY, HWND_TOPMOST, IDC_ARROW, IDC_CROSS, IDI_APPLICATION, IDYES, LWA_ALPHA, MB_ICONINFORMATION,
     MB_ICONQUESTION, MB_OK, MB_TOPMOST, MB_YESNO, MF_CHECKED, MF_SEPARATOR, MF_STRING,
     MF_UNCHECKED, MSG, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOW, TPM_BOTTOMALIGN, TPM_LEFTALIGN,
@@ -42,6 +42,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 const WM_TRAY: u32 = WM_APP + 1;
 const WM_AI_REPLY: u32 = WM_APP + 2;
 const WM_PROACTIVE_CHECK: u32 = WM_APP + 3;
+const BST_CHECKED: usize = 1;
+const BST_UNCHECKED: usize = 0;
 
 const HOTKEY_ASK: i32 = 1;
 const HOTKEY_GLOW: i32 = 2;
@@ -437,7 +439,7 @@ unsafe fn build_ask_controls(
         parent,
         "EDIT",
         "",
-        ES_MULTILINE | ES_AUTOVSCROLL | WS_BORDER | WS_TABSTOP,
+        ES_MULTILINE as u32 | ES_AUTOVSCROLL as u32 | WS_BORDER | WS_TABSTOP,
         12,
         44,
         400,
@@ -469,7 +471,7 @@ unsafe fn build_ask_controls(
         parent,
         "EDIT",
         "AYO-RS is ready. Pick any provider above (Claude Code, OpenCode, Antigravity, OmniRoute, or OpenAI-Compat) and ask anything.",
-        ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_BORDER | WS_VSCROLL,
+        ES_MULTILINE as u32 | ES_AUTOVSCROLL as u32 | ES_READONLY as u32 | WS_BORDER | WS_VSCROLL,
         12,
         164,
         400,
@@ -597,6 +599,7 @@ fn trigger_ask() {
     });
 
     if let Some((cfg, req, main_hwnd, prompt, context)) = req_opt {
+        let hwnd_raw = main_hwnd as isize;
         flash_glow(1200);
         thread::spawn(move || {
             let result = providers::send(&cfg, &req);
@@ -606,7 +609,7 @@ fn trigger_ask() {
                 result,
             });
             unsafe {
-                PostMessageW(main_hwnd, WM_AI_REPLY, Box::into_raw(boxed) as WPARAM, 0);
+                PostMessageW(hwnd_raw as HWND, WM_AI_REPLY, Box::into_raw(boxed) as WPARAM, 0);
             }
         });
     }
@@ -654,19 +657,19 @@ unsafe fn open_settings_window() {
     }
 
     create_ctrl(hinst, hwnd, "STATIC", "CLI Command:", 0, 16, 92, 96, 20, 0, font);
-    let set_cmd = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP, 120, 88, 310, 24, ID_SET_CMD, font);
+    let set_cmd = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL as u32 | WS_BORDER | WS_TABSTOP, 120, 88, 310, 24, ID_SET_CMD, font);
 
     create_ctrl(hinst, hwnd, "STATIC", "CLI Args:", 0, 16, 126, 96, 20, 0, font);
-    let set_args = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP, 120, 122, 310, 24, ID_SET_ARGS, font);
+    let set_args = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL as u32 | WS_BORDER | WS_TABSTOP, 120, 122, 310, 24, ID_SET_ARGS, font);
 
     create_ctrl(hinst, hwnd, "STATIC", "API Endpoint:", 0, 16, 160, 96, 20, 0, font);
-    let set_endpoint = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP, 120, 156, 310, 24, ID_SET_ENDPOINT, font);
+    let set_endpoint = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL as u32 | WS_BORDER | WS_TABSTOP, 120, 156, 310, 24, ID_SET_ENDPOINT, font);
 
     create_ctrl(hinst, hwnd, "STATIC", "Model:", 0, 16, 194, 96, 20, 0, font);
-    let set_model = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP, 120, 190, 310, 24, ID_SET_MODEL, font);
+    let set_model = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL as u32 | WS_BORDER | WS_TABSTOP, 120, 190, 310, 24, ID_SET_MODEL, font);
 
     create_ctrl(hinst, hwnd, "STATIC", "API Key:", 0, 16, 228, 96, 20, 0, font);
-    let set_key = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP, 120, 224, 310, 24, ID_SET_KEY, font);
+    let set_key = create_ctrl(hinst, hwnd, "EDIT", "", ES_AUTOHSCROLL as u32 | WS_BORDER | WS_TABSTOP, 120, 224, 310, 24, ID_SET_KEY, font);
 
     let set_speak = create_ctrl(hinst, hwnd, "BUTTON", "Speak replies out loud (Windows SAPI)", 0x0003 /* BS_AUTOCHECKBOX */ | WS_TABSTOP, 16, 264, 360, 22, ID_SET_SPEAK, font);
     let set_screen = create_ctrl(hinst, hwnd, "BUTTON", "Include active window context", 0x0003 | WS_TABSTOP, 16, 290, 360, 22, ID_SET_SCREEN, font);
@@ -763,7 +766,7 @@ unsafe fn open_lore_window() {
         hwnd,
         "EDIT",
         "",
-        ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_BORDER | WS_VSCROLL,
+        ES_MULTILINE as u32 | ES_AUTOVSCROLL as u32 | ES_READONLY as u32 | WS_BORDER | WS_VSCROLL,
         14,
         14,
         476,
@@ -1179,7 +1182,6 @@ unsafe extern "system" fn crop_wnd_proc(
             let _ = IDC_CROSS;
             let _ = MoveToEx;
             let _ = LineTo;
-            let _ = COLOR_WINDOW;
             0
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
