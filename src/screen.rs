@@ -87,7 +87,7 @@ pub fn capture_region(x: i32, y: i32, w: i32, h: i32) -> Result<CapturedImage, S
                 biClrUsed: 0,
                 biClrImportant: 0,
             },
-            bmiColors: [Default::default(); 1],
+            bmiColors: [std::mem::zeroed(); 1],
         };
 
         GetDIBits(
